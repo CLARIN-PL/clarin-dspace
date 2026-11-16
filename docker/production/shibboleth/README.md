@@ -32,3 +32,18 @@ For HTTPS production deployments set:
 The local HTTP profile uses `handlerSSL=false` and a non-Secure cookie so the
 redirect chain can be inspected, but an institutional login can only complete
 when the public callback URLs are registered by the federation.
+
+## Backend replacement and cached DNS
+
+Keep `disablereuse=On` on the Apache `/server` ProxyPass rule. With connection
+reuse enabled, Apache caches the backend IP for each worker's lifetime. Docker
+can reassign that IP to the gateway after a deployment, looping authenticated
+requests through mod_shib and triggering `Attempt to spoof header
+(Shib-Cookie-Name) was detected`. Do not disable spoof checking to hide this
+failure. See the [Apache proxy documentation](https://httpd.apache.org/docs/2.4/mod/mod_proxy.html).
+
+After changing the mounted vhost, run `apache2ctl configtest` and then
+`apache2ctl graceful` in the Shibboleth container. This reloads Apache without
+restarting shibd or clearing its in-memory sessions. Check the backend route,
+public metadata, and login redirect; a successful discovery redirect alone
+does not verify the authenticated return from an institution.
