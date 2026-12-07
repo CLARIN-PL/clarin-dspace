@@ -65,12 +65,18 @@
                 </xsl:choose>
             </ms:resourceName>
             <ms:description>
+                <!-- Include public curation notices even when a legacy META-SHARE
+                     description exists. Qualified provenance remains excluded. -->
+                <xsl:variable name="descriptions" select="doc:metadata/doc:element[@name='metashare']/doc:element[@name='ResourceInfo#ContentInfo']/doc:element[@name='description']/doc:element/doc:field[@name='value'] | doc:metadata/doc:element[@name='dc']/doc:element[@name='description']/doc:element/doc:field[@name='value']"/>
                 <xsl:choose>
-                    <xsl:when test="doc:metadata/doc:element[@name='metashare']/doc:element[@name='ResourceInfo#ContentInfo']/doc:element[@name='description']/doc:element/doc:field[@name='value']">
-                        <xsl:value-of select="doc:metadata/doc:element[@name='metashare']/doc:element[@name='ResourceInfo#ContentInfo']/doc:element[@name='description']/doc:element/doc:field[@name='value']" />
-                    </xsl:when>
-                    <xsl:when test="doc:metadata/doc:element[@name='dc']/doc:element[@name='description']/doc:element/doc:field[@name='value']">
-                        <xsl:value-of select="doc:metadata/doc:element[@name='dc']/doc:element[@name='description']/doc:element/doc:field[@name='value']" />
+                    <xsl:when test="$descriptions">
+                        <xsl:for-each select="$descriptions">
+                            <xsl:variable name="index" select="position()"/>
+                            <xsl:if test="not(. = $descriptions[position() &lt; $index])">
+                                <xsl:if test="position() &gt; 1"><xsl:text>&#10;&#10;</xsl:text></xsl:if>
+                                <xsl:value-of select="."/>
+                            </xsl:if>
+                        </xsl:for-each>
                     </xsl:when>
                     <xsl:otherwise>
                         <xsl:value-of select="fn:logMissing('description',$handle)"/>

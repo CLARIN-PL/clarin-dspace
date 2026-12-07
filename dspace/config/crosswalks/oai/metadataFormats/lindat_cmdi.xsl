@@ -286,7 +286,11 @@
                 </cmd:detailedType>
 			</xsl:if>
 			<cmd:description>
-					<xsl:value-of select="doc:metadata/doc:element[@name='dc']/doc:element[@name='description']/doc:element/doc:field[@name='value']"/>
+					<!-- Preserve all public descriptions, including availability notices. -->
+                    <xsl:for-each select="doc:metadata/doc:element[@name='dc']/doc:element[@name='description']/doc:element/doc:field[@name='value']">
+                        <xsl:if test="position() &gt; 1"><xsl:text>&#10;&#10;</xsl:text></xsl:if>
+                        <xsl:value-of select="."/>
+                    </xsl:for-each>
 			</cmd:description>
 			<xsl:if test="doc:metadata/doc:element[@name='dc']/doc:element[@name='language']/doc:element[@name='iso']/doc:element/doc:field[@name='value']">
 				<cmd:languages>
