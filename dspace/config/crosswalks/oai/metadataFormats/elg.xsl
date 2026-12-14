@@ -196,43 +196,42 @@
 
     <xsl:template name="fundingProject">
         <xsl:for-each select="doc:metadata/doc:element[@name='local']/doc:element[@name='sponsor']/doc:element/doc:field[@name='value']">
-            <xsl:variable name="proj_arr" select="tokenize(., ';')"/>
-            <xsl:if test="count($proj_arr) &gt;= 4">
-                <xsl:if
-                        test="$proj_arr[1] != '' and $proj_arr[2] != '' and $proj_arr[3] != '' and $proj_arr[4] != ''">
-                    <ms:fundingProject>
-                        <ms:projectName xml:lang="en">
-                            <xsl:value-of select="$proj_arr[4]"/>
-                        </ms:projectName>
-                        <xsl:choose>
-                            <xsl:when test="starts-with($proj_arr[5], 'info:')">
-                                <ms:ProjectIdentifier>
-                                    <xsl:attribute name="ms:ProjectIdentifierScheme">http://w3id.org/meta-share/meta-share/OpenAIRE</xsl:attribute>
-                                    <xsl:value-of select="$proj_arr[5]"/>
-                                </ms:ProjectIdentifier>
-                            </xsl:when>
-                            <xsl:otherwise>
-                                <ms:grantNumber>
-                                    <xsl:value-of select="$proj_arr[2]"/>
-                                </ms:grantNumber>
-                            </xsl:otherwise>
-                        </xsl:choose>
+            <xsl:variable name="proj_arr" select="for $part in tokenize(., ';') return normalize-space($part)"/>
+            <!-- A placeholder is not a project. Missing funding details must not
+                 be invented or turned into vocabulary URIs such as .../N/A. -->
+            <xsl:if test="count($proj_arr) &gt;= 4 and $proj_arr[1] != '' and $proj_arr[2] != '' and $proj_arr[3] != '' and $proj_arr[4] != '' and lower-case($proj_arr[4]) != 'n/a'">
+                <ms:fundingProject>
+                    <ms:projectName xml:lang="en"><xsl:value-of select="$proj_arr[4]"/></ms:projectName>
+                    <xsl:choose>
+                        <xsl:when test="starts-with($proj_arr[5], 'info:')">
+                            <ms:ProjectIdentifier ms:ProjectIdentifierScheme="http://w3id.org/meta-share/meta-share/OpenAIRE"><xsl:value-of select="$proj_arr[5]"/></ms:ProjectIdentifier>
+                        </xsl:when>
+                        <xsl:when test="$proj_arr[2] != '' and lower-case($proj_arr[2]) != 'n/a'">
+                            <ms:grantNumber><xsl:value-of select="$proj_arr[2]"/></ms:grantNumber>
+                        </xsl:when>
+                    </xsl:choose>
+                    <!-- fundingType is optional; emit only recognised vocabulary values. -->
+                    <xsl:variable name="fundingType" select="lower-case($proj_arr[1])"/>
+                    <xsl:if test="$fundingType = ('other', 'eufunds', 'nationalfunds', 'ownfunds')">
                         <ms:fundingType>
+                            <xsl:text>http://w3id.org/meta-share/meta-share/</xsl:text>
                             <xsl:choose>
-                                <xsl:when test="$proj_arr[1] = 'Other'">http://w3id.org/meta-share/meta-share/other</xsl:when>
-                                <xsl:otherwise>
-                                    <xsl:value-of select="concat('http://w3id.org/meta-share/meta-share/', $proj_arr[1])"/>
-                                </xsl:otherwise>
+                                <xsl:when test="$fundingType = 'eufunds'">euFunds</xsl:when>
+                                <xsl:when test="$fundingType = 'nationalfunds'">nationalFunds</xsl:when>
+                                <xsl:when test="$fundingType = 'ownfunds'">ownFunds</xsl:when>
+                                <xsl:otherwise>other</xsl:otherwise>
                             </xsl:choose>
                         </ms:fundingType>
+                    </xsl:if>
+                    <xsl:if test="$proj_arr[3] != '' and lower-case($proj_arr[3]) != 'n/a'">
                         <ms:funder>
                             <ms:Organization>
                                 <ms:actorType>Organization</ms:actorType>
                                 <ms:organizationName xml:lang="en"><xsl:value-of select="$proj_arr[3]"/></ms:organizationName>
                             </ms:Organization>
                         </ms:funder>
-                    </ms:fundingProject>
-                </xsl:if>
+                    </xsl:if>
+                </ms:fundingProject>
             </xsl:if>
         </xsl:for-each>
     </xsl:template>
